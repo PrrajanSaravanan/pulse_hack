@@ -115,7 +115,13 @@ docs/                     ABSTRACT.md, ARCHITECTURE.md (1-page note), IMPLEMENTA
    - the last word does not open a budget phrase ("up", "less") and is not a "size"/"UK" confirmer;
    - no pause (`,` `.`) right after uniqueness;
    - the last word is not a likely correction opener ("I", "make", "or", "um"…);
-   - no filter came from the LLM.
+   - no filter came from the LLM;
+   - **confidence ≥ 0.85** (`Config.confidence_threshold`). Confidence is computed every word in
+     `agent.confidence()`: 0 before a search, 1/n for n candidates, and the calibrated GBM
+     probability (`pulse/models/guard.json`) when one product fits. It is returned to `evaluate.py`
+     as `{"confidence": ...}`, which satisfies the brief's must-have: "a confidence score that
+     decides commit now or wait". On dev the gate changes nothing (the model gives ≥ 0.877 wherever
+     the rules commit), but with the cue window removed it alone cuts wrong commits from 20 to 7.
 
    It never commits twice.
 4. **finish()**: filters on the full request. If nothing fits, it asks the LLM (if available),
@@ -131,8 +137,10 @@ candidate left given the stated facts" equals the target unless the shopper late
 - **Safe preset is the default.** It now gives 45.5 with 0 wrong commits on dev; the aggressive
   preset makes more wrong commits. The brief says "never commit to the wrong one", and the hidden
   wording differs. You can switch in `pulse/config.py` (`PRESETS`).
-- **The rule guard is the default; the learned GBM guard is optional.** The GBM was trained on
-  synthetic data only; on dev it gets 44.0 with 2 wrong, level but not better. To enable it:
+- **Rules decide, and the GBM is a confidence gate on top.** On its own (`guard_mode="replace"`)
+  the GBM, trained on synthetic data only, gets 43.7 with 1 wrong on dev, below the rules. So the
+  rules stay primary and the GBM supplies the reported confidence and the ≥ 0.85 gate. To make
+  the GBM the main guard instead:
   `Config(guard_model=GuardModel(), guard_mode="replace"|"hybrid", guard_threshold=0.99)`.
 - **The agent runtime is standard-library only.** Don't import numpy or sklearn inside `pulse/`
   at run time; the learned model is exported to JSON for this reason.
@@ -159,21 +167,22 @@ candidate left given the stated facts" equals the target unless the shopper late
    quota for `gemini-3.5-flash` / `gemini-2.5-flash` is exhausted (HTTP 429); `gemini-3.5-flash-lite`
    works and is the default in `pulse/llm.py`. Run `python training/synth_gen.py --n 1000 --seed <new>
    --out training/data/synth2.jsonl`, which takes about 6 minutes.
-2. **Earliness headroom.** We're at 8.6% against an oracle of 16.3%. The cost is mostly the
-   1-word stability wait. Ideas:
-   - make the wait conditional (e.g. only when the deciding slot was size or the last word
-     preceded a pause);
-   - learn per-slot correction risk.
+2. **Earliness headroom.** We're at 9.1% against an oracle of 16.3%. The cost is mostly the wait
+   after a freshly set slot (removing it gives 46.3 but 7 wrong commits). Ideas: learn per-slot
+   correction risk, or let a very high confidence (e.g. ≥ 0.99) skip the fresh-slot wait. Note
+   that removing the risky-tail rule gives 45.9 with 0 wrong on dev, but it is kept as a hedge
+   for unseen wording.
 
    Always measure wrong commits on dev **and** the synthetic sets.
 3. **LLM latency.** Done in `pulse-v2`: `Config(async_llm=True)` runs `interpret_word` in a thread,
-   and the web demo uses it. Scoring keeps it synchronous and off by default.
+   and the web demo uses it. Scoring keeps `async_llm=False`, so escalation stays synchronous
+   (and with no key the LLM is skipped entirely).
 4. **Live jury tests.** Expect adversarial inputs: double corrections, "not X", unknown slang,
    Devanagari, no matching product, a budget below every product. Add each to
    `eval/stress_cases.jsonl` and keep 100% passing.
 5. **Pitch deck** (10 min). Story: wrong commit is −1.0 versus earliness ≤ +0.6, so a
-   correction-aware guard; ablation table; live demo; cost (no model call at run time, 1 search
-   per request, 0.08 ms/word).
+   correction-aware guard plus calibrated confidence; ablation table; live demo; cost (0 LLM calls
+   on dev, 1 search per request, under 0.1 ms/word).
 6. Optional: deploy the web demo (it is local only now), and compare a dedicated Hinglish STT
    against Chrome speech recognition.
 

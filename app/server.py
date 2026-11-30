@@ -56,7 +56,7 @@ class Session:
         msg = {
             "type": "state", "i": a.ext.i, "word": t.get("word"), "decision": t.get("decision"), "why": t.get("why"),
             "filters": a.ext.filters(), "excluded": {k: sorted(v) for k, v in a.ext.excluded.items() if v},
-            "open": a.ext.open_signals(), "n_candidates": None if t.get("candidates") is None else len(cands),
+            "open": a.ext.open_signals(), "confidence": t.get("confidence"), "n_candidates": None if t.get("candidates") is None else len(cands),
             "candidates": [card(p) for p in cands[:6]], "committed": card(committed) if committed else None,
             "commit_at": self.commit_at, "searches": self.tools.searches, "hinglish": a.ext.hinglish,
             "history": [{"i": i, "slot": s, "old": o, "new": n} for i, s, o, n in a.ext.history],

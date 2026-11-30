@@ -15,6 +15,12 @@ from . import lexicon as L
 from . import llm, reasoner
 from .config import Config
 from .extractor import Extractor
+from .guard_model import DEFAULT as _GUARD_PATH
+from .guard_model import GuardModel
+
+# Calibrated confidence model (pure Python, JSON). It scores every word; the commit decision
+# needs the rule guard to pass AND this confidence to clear Config.confidence_threshold.
+_CONFIDENCE = GuardModel() if _GUARD_PATH.exists() else None
 
 SEARCH_K = 200          # larger than any single category (max 89), so the anchor search is complete
 
@@ -135,12 +141,15 @@ class PulseAgent:
         self.n_prev = getattr(self, "n_now", None)
         self.n_now = None if cands is None else len(cands)
         feats = self.features() if uid else None
+        conf = self.confidence(cands, feats)
         decision, why = self._guard(cands, feats)
+        if decision == "commit" and conf < self.cfg.confidence_threshold:
+            decision, why = "wait", f"confidence {conf:.2f} < {self.cfg.confidence_threshold}"
         self.trace.append({"i": self.ext.i, "word": word, "filters": f,
                            "candidates": None if cands is None else len(cands),
                            "open": self.ext.open_signals(), "decision": decision, "why": why,
-                           "llm": llm_note, "uid": uid, "features": feats})
-        out = {"filters": f, "confidence": 1.0 if uid else 0.0}
+                           "llm": llm_note, "uid": uid, "features": feats, "confidence": conf})
+        out = {"filters": f, "confidence": round(conf, 4)}
         if decision == "commit":
             self.committed = uid
             out["commit"] = uid
@@ -187,6 +196,19 @@ class PulseAgent:
         return self.cache.get(a)
 
     # ------------------------------------------------------------ commit guard
+    def confidence(self, cands, feats):
+        """Probability that the product we would show now is the target.
+
+        No search yet -> 0. Several products fit -> 1/n (we cannot tell them apart). One product fits ->
+        the calibrated learned model, which knows how often a lone match is later undone by a
+        correction (words since a cue, a pause, the last word, ...). Without the model file: 1.0.
+        """
+        if not cands:
+            return 0.0
+        if len(cands) > 1:
+            return 1.0 / len(cands)
+        return _CONFIDENCE.predict(feats) if _CONFIDENCE is not None else 1.0
+
     def features(self):
         """Signals for the learned commit model (pulse/guard_model.py). Computed only when unique."""
         e = self.ext

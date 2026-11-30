@@ -18,6 +18,7 @@ base = Config()
 rows = [
     ("PULSE (safe preset, default)", base),
     ("- conditional stability wait", replace(base, min_stable=0, fresh_wait_slots=frozenset())),
+    ("- confidence gate (rules only)", replace(base, confidence_threshold=0.0)),
     ("- correction-cue window", replace(base, cue_window=-1)),
     ("- pause (punctuation) wait", replace(base, boundary_wait=0)),
     ("- risky-tail words", replace(base, block_risky_tail=False)),

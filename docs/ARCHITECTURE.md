@@ -30,9 +30,12 @@ earliness gain (≤ +0.6)**. PULSE is built around that asymmetry.
    │   1. exactly one candidate                       (stated facts pin one product)
    │   2. no open phrase                               (value still coming)
    │   3. no correction cue in the last 3 words
-   │   4. the unique candidate has held ≥ 1 extra word (self-corrections follow immediately)
+   │   4. no filter was set on this very word          (self-corrections follow immediately)
    │   5. no pause (, .) in the last word after uniqueness (corrections follow pauses)
-   │   6. last word is not a likely correction opener ("I", "make", "or", "um" …)
+   │   6. last word is not a likely correction opener ("I", "make", "or", "um" …),
+   │      a budget opener ("up", "less") or a "size"/"UK" confirmer
+   │   7. confidence ≥ 0.85: calibrated P(this product is the target), from a GBM over
+   │      19 prefix features (words since a cue, pause, stability …), pure-Python inference
    ▼
  {"commit": id} once; never re-commit (a second commit can only add a wrong one)
 
@@ -44,8 +47,12 @@ earliness gain (≤ +0.6)**. PULSE is built around that asymmetry.
 
 - **Stated facts only, no guessing.** Gold filters identify exactly one product in all 300 dev
   requests. So if the facts stated so far leave a single product, it is the target unless the
-  shopper later *changes* a fact. The only risk is corrections. Every soft guard (3–6) targets
+  shopper later *changes* a fact. The only risk is corrections. Every soft guard (3–7) targets
   them, and each was measured.
+- **A confidence score on every word.** 0 before a search, 1/n while n products fit, and the
+  calibrated model probability once one fits; the agent reports it to `evaluate.py` with its filters.
+  At every point where the rules commit on dev the model gives ≥ 0.877, so the 0.85 gate costs no
+  earliness on dev while vetoing commits the rules alone would allow on unseen wording.
 - **Search once, narrow locally.** Retrieving the whole category in one counted search makes every
   later word free. The result is 1.00 searches per request and 0 wasted (baseline 1.53).
 - **Last mention wins** gives correction handling for free across slots ("Horavo, matlab Tikkra",
@@ -56,13 +63,16 @@ earliness gain (≤ +0.6)**. PULSE is built around that asymmetry.
 | configuration | score | wrong commits | earliness |
 |---|---|---|---|
 | PULSE (safe, default) | 45.5 | 0 | 9.1% |
-| without correction-cue window | 38.6 | 20 | 8.8% |
+| without confidence gate (rules only) | 45.5 | 0 | 9.1% |
+| without correction-cue window | 43.1 | 7 | 9.1% |
 | without pause wait | 44.2 | 4 | 9.2% |
-| unique match only (no soft guards) | 42.5 | 21 | 15.9% |
-| aggressive preset | 46.4 | 7 | 14.5% |
+| unique match only (no soft guards) | 42.9 | 20 | 15.9% |
+| aggressive preset | 46.3 | 7 | 14.4% |
 | never commit early | 40.0 | 0 | 0% |
 
-The aggressive preset scores 0.9 more on dev but makes 7 wrong commits. The hidden set has
+The aggressive preset scores 0.8 more on dev but makes 7 wrong commits. The confidence gate changes
+nothing on dev, but without the cue window it alone cuts wrong commits from 20 to 7, so it is an
+independent second line of defence for unseen correction wording. The hidden set has
 unseen wording, so the default is the safe preset (`pulse/config.py`).
 
 ## Robustness
@@ -71,10 +81,13 @@ Accuracy is 1.000 on every dev tag: corrections (55), late constraints (50) and 
 `eval/stress.py` checks 29 hand-written filter cases and 4 agent cases with wording **not** in dev: Devanagari,
 "do hazaar tak", "dedh hazaar ke andar", "twenty-five hundred", "rs1500", "1,500/-",
 "not Pacevo", "scratch that", "flip flops", "at most", double corrections, and impossible queries. All 33 pass.
+On 924 Gemini-written requests (labels verified by an independent LLM read-back) accuracy is 1.000
+with 0 wrong commits; on 3,000 template requests accuracy is 1.000.
 
 ## Cost and scale
 
-No LLM or model calls at run time. The extractor is pure Python at 0.05 ms per word, so
+No LLM call on dev (Gemini is used only for unknown words). The extractor and the confidence model
+are pure Python, under 0.1 ms per word, so
 1,000 requests cost a fraction of a CPU-second and **one search each**. The per-request state is
 a few dicts, so the agent scales horizontally. A bigger catalogue changes only the lexicon build
 and the anchor search.

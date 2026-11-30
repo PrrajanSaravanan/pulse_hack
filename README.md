@@ -16,7 +16,7 @@ early, and commits to a product only when it is safe to.
 | Wrong commits | **0** (in 300 requests) | 0 |
 | Earliness | 9.1% of the request (1.26 words early) | 0% |
 | Searches / request | **1.00** (0 wasted) | 1.53 |
-| Latency | 0.05 ms / word | — |
+| Latency | under 0.1 ms / word | — |
 
 By tag: plain 46.3 · code-mixed (Hinglish) 45.8 · late constraint 43.8 · correction 44.4;
 accuracy is 1.000 in every tag. Full output: [`outputs/dev_score.txt`](outputs/dev_score.txt),
@@ -65,9 +65,14 @@ word ──► normalise ──► extract filters ──► search scheduler �
   known, returning every product in it. Later words narrow that set locally, so a request costs
   one search. A correction to the category triggers a new search. `Config.max_searches` caps it.
 - **Commit guard**: commit only when exactly one retrieved product fits every stated filter
-  **and** no phrase is open, no correction cue is recent, the match has held for one more word,
-  and the last word did not end in a pause or start a likely correction. Tuned with
-  `eval/tune.py`; presets in `pulse/config.py` (`safe` = default, `aggressive`, `off`).
+  **and** no phrase is open, no correction cue is recent, no filter was set on this very word,
+  and the last word did not end in a pause or start a likely correction, a budget phrase or a size
+  confirmer. Tuned with `eval/tune.py`; presets in `pulse/config.py` (`safe` = default,
+  `aggressive`, `off`).
+- **Confidence score** (every word, reported to `evaluate.py` with the filters): 0 before a search,
+  1/n while n products fit, and once one fits, a calibrated probability that it is the target
+  (gradient-boosted trees + isotonic calibration, trained on synthetic data, pure-Python inference
+  from `pulse/models/guard.json`). A commit also needs confidence ≥ 0.85.
 - **Final verification**: `finish()` re-reads the full request, filters, and relaxes constraints
   in a fixed order if nothing fits, so the agent always answers.
 

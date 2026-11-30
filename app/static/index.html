@@ -106,6 +106,7 @@
     <div class="stats" style="margin-top:12px">
       <span>words <b id="s-words">0</b></span>
       <span>searches <b id="s-search">0</b></span>
+      <span>confidence <b id="s-conf">-</b></span>
       <span>latency <b id="s-lat">-</b></span>
       <span id="s-hi"></span>
     </div>
@@ -126,7 +127,7 @@
   <section class="panel">
     <h2>Reasoning trace</h2>
     <div style="max-height:360px;overflow:auto">
-      <table><thead><tr><th>#</th><th>word</th><th>left</th><th>decision</th></tr></thead><tbody id="trace"></tbody></table>
+      <table><thead><tr><th>#</th><th>word</th><th>left</th><th>conf.</th><th>decision</th></tr></thead><tbody id="trace"></tbody></table>
     </div>
   </section>
 </main>
@@ -178,6 +179,7 @@ function render(m) {
     $("why").innerHTML = "<b>Speech-to-text revised a word</b>: rewinding and re-reading the request.";
   }
   $("s-words").textContent = m.i; $("s-search").textContent = m.searches;
+  if (m.confidence !== undefined && m.confidence !== null) $("s-conf").textContent = (100 * m.confidence).toFixed(0) + "%";
   if (m.latency_ms !== undefined) $("s-lat").textContent = m.latency_ms.toFixed(2) + " ms/word";
   $("s-hi").innerHTML = m.hinglish ? '<span class="pill warn">Hinglish detected</span>' : "";
   renderSlots(m.filters, m.excluded, m.history);
@@ -229,7 +231,7 @@ function render(m) {
       : `<b>Wait</b>: ${esc(m.why || "")}`;
     $("why").innerHTML = why;
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${m.i}</td><td>${esc(m.word)}</td><td>${m.n_candidates ?? "–"}</td><td class="d-${m.decision}">${m.decision === "commit" ? "COMMIT " + esc(m.committed.id) : esc(m.decision + (m.why ? ": " + m.why : ""))}</td>`;
+    tr.innerHTML = `<td>${m.i}</td><td>${esc(m.word)}</td><td>${m.n_candidates ?? "–"}</td><td>${m.confidence == null ? "–" : (100 * m.confidence).toFixed(0) + "%"}</td><td class="d-${m.decision}">${m.decision === "commit" ? "COMMIT " + esc(m.committed.id) : esc(m.decision + (m.why ? ": " + m.why : ""))}</td>`;
     $("trace").appendChild(tr);
     tr.scrollIntoView({block: "nearest"});
   }

@@ -23,6 +23,7 @@ class Config:
     llm: bool = True              # escalate unknown words / unmatched requests (needs GEMINI_API_KEY)
     llm_max_calls: int = 2        # per request
     async_llm: bool = False       # run interpret_word in a background thread so observe() never waits
+    confidence_threshold: float = 0.85   # commit needs calibrated P(leading product is the target) >= this
     guard_model: object = None    # pulse.guard_model.GuardModel; None = rule guard
     guard_threshold: float = 0.95
     guard_mode: str = "hybrid"    # "hybrid": rules veto + model replaces the fixed wait; "replace": model only
