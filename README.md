@@ -1,5 +1,7 @@
 # PULSE — Predictive Understanding and Live Search Engine
 
+> Picking this up? Start with [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 Techfest IIT Bombay 2026–27 · AgentX · **Challenge 1: Anticipatory Commerce**
 
 A shopping agent that reads a request one word at a time, predicts the shopper's filters, searches
