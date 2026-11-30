@@ -8,6 +8,7 @@ Loop per word:
      no phrase is left open, no correction is recent, and the match has held for a while
   4. finish(): verify against the full request and return the best product
 """
+import concurrent.futures
 import re
 
 from . import lexicon as L
@@ -43,6 +44,7 @@ class PulseAgent:
     def __init__(self, tools, config=None):
         self.tools = tools
         self.cfg = config or Config()
+        self._llm_exec = concurrent.futures.ThreadPoolExecutor(max_workers=2) if self.cfg.async_llm else None
 
     # ------------------------------------------------------------ harness API
     def start(self, request_id):
@@ -56,25 +58,72 @@ class PulseAgent:
         self.trace = []
         self.llm_slots = {}         # slot -> value that came from the LLM (blocks early commit)
         self.llm_calls = 0
+        self._pending_llm = []      # (word_idx, Future) when async_llm is enabled
 
     def _use_llm(self):
         return self.cfg.llm and self.llm_calls < self.cfg.llm_max_calls and llm.available()
+
+    def _apply_llm_updates(self, updates, w_idx=None):
+        applied = {}
+        idx = self.ext.i if w_idx is None else w_idx
+        prev_tok = self.ext.tokens[idx - 2] if idx >= 2 else None
+        for slot, value in (updates or {}).items():
+            if w_idx is not None and (self.ext.set_at.get(slot) or 0) > w_idx:
+                continue            # rules already set/corrected this slot after w_idx
+            if prev_tok in L.NEGATORS and slot != "max_price":
+                self.ext.excluded.setdefault(slot, set()).add(value)
+                if self.ext.slots.get(slot) == value:
+                    self.ext.slots[slot] = None
+                applied[slot] = f"not {value}"
+                continue
+            self.ext.excluded.get(slot, set()).discard(value)
+            old = self.ext.slots.get(slot)
+            if old != value:
+                self.ext.history.append((idx, slot, old, value))
+            self.ext.slots[slot] = value
+            self.ext.set_at[slot] = idx
+            if slot == "max_price":
+                self.ext.budget_open = None
+            if slot == "size":
+                self.ext.size_open = None
+            self.llm_slots[slot] = value
+            applied[slot] = value
+        return applied
+
+    def _drain_llm(self, wait=False):
+        if not self._pending_llm:
+            return None
+        if wait:
+            concurrent.futures.wait([f for _, f in self._pending_llm], timeout=2.0)
+        still_pending, merged = [], {}
+        for w_idx, fut in self._pending_llm:
+            if fut.done():
+                try:
+                    merged.update(self._apply_llm_updates(fut.result(), w_idx=w_idx))
+                except Exception:
+                    pass
+            else:
+                still_pending.append((w_idx, fut))
+        self._pending_llm = still_pending
+        return merged or None
 
     def _escalate_word(self, word):
         tok = self.ext.tokens[-1] if self.ext.tokens else ""
         if not (L.is_unknown(tok) and self._use_llm()):
             return None
         self.llm_calls += 1
+        if self._llm_exec is not None:
+            fut = self._llm_exec.submit(reasoner.interpret_word, list(self.words[:-1]), word, self.ext.filters())
+            self._pending_llm.append((self.ext.i, fut))
+            return None
         updates = reasoner.interpret_word(self.words[:-1], word, self.ext.filters())
-        for slot, value in updates.items():
-            self.ext._set(slot, value)
-            self.llm_slots[slot] = value
-        return updates
+        return self._apply_llm_updates(updates)
 
     def observe(self, word):
         self.words.append(word)
         self.ext.push(word)
-        llm_note = self._escalate_word(word)
+        drained = self._drain_llm(wait=False)
+        llm_note = self._escalate_word(word) or drained
         f = self.ext.filters()
         pool = self._pool(f, allow_search=True)
         cands = [p for p in pool if matches(p, f, self.ext.excluded)] if pool is not None else None
@@ -99,6 +148,7 @@ class PulseAgent:
 
     def finish(self):
         self.ext.finish()
+        self._drain_llm(wait=True)
         f = self.ext.filters()
         text = " ".join(self.words)
         pool = self._pool(f, allow_search=True)
@@ -214,6 +264,11 @@ class PulseAgent:
             return "wait", f"{fresh[0]} was just set: wait one word for a correction"
         if c.block_risky_tail and last in c.risky_tail:
             return "wait", f"'{last}' may start a correction"
+        if c.block_budget_openers and last in L.BUDGET_BIGRAM_OPENERS:
+            return "wait", f"'{last}' may start a budget phrase"
+        if c.block_size_confirmer and last in L.SIZE_KEYS and any(
+                self.ext.set_at.get(k) in (self.ext.i, self.ext.i - 1) for k in self.ext.slots if self.ext.slots[k]):
+            return "wait", f"'{last}' is a confirmer after a just-set slot"
         if c.block_connectors and last in c.connectors:
             return "wait", f"connector '{last}'"
         return "commit", "unique, closed, stable"

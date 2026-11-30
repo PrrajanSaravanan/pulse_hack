@@ -149,13 +149,13 @@ class Extractor:
                 if hindi_after_english or (kind == "num" and not tens_unit):
                     self._flush_number(tok)      # "ek aath" is 8, not 9; "...two hundred nau number" is size 9
             self._push_number(tok, num)
-            self.tokens.append(tok)
             last_val = self._parse(self.num_buf)
             # a digit amount like "1500" or "2.5k" is complete on arrival
             if boundary or (num is not None and (num >= 100 or tok.endswith("k"))) or \
                     (self.num_ctx == "size" and str(int(last_val)) in L.SIZES and last_val < 20
                      and num is not None):
                 self._flush_number()
+            self.tokens.append(tok)
             return
         self._flush_number(tok)
 

@@ -134,6 +134,7 @@ WEAK_NUMBER_WORDS = {"do", "ek", "che", "das"}
 BUDGET_OPENERS = {"under", "below", "within", "max", "budget", "upto", "maximum"}
 BUDGET_BIGRAMS = {("less", "than"), ("up", "to"), ("more", "than"), ("not", "more"), ("at", "most"),
                   ("cheaper", "than"), ("lower", "than"), ("not", "above"), ("not", "over")}
+BUDGET_BIGRAM_OPENERS = {"up", "less", "cheaper", "lower"}  # safe subset: first words of budget bigrams unlikely in other contexts
 BUDGET_POSTFIX = {"tak", "kam", "andar"}                # "2000 tak", "1700 se kam", "ke andar"
 CURRENCY = {"rs", "rs.", "inr", "rupees", "rupee", "₹"}
 
