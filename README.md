@@ -11,14 +11,14 @@ early, and commits to a product only when it is safe to.
 
 | | PULSE | Baseline |
 |---|---|---|
-| **Score** | **44.5** | 20.0 |
+| **Score** | **45.5** | 20.0 |
 | Accuracy (final answer) | **1.000** | 0.527 |
-| Wrong commits | 2 (in 2 of 300 requests) | 0 |
-| Earliness | 8.6% of the request (1.17 words early) | 0% |
+| Wrong commits | **0** (in 300 requests) | 0 |
+| Earliness | 9.1% of the request (1.26 words early) | 0% |
 | Searches / request | **1.00** (0 wasted) | 1.53 |
-| Latency | 0.07 ms / word | — |
+| Latency | 0.05 ms / word | — |
 
-By tag: plain 46.0 · code-mixed (Hinglish) 45.5 · late constraint 43.6 · correction 40.1;
+By tag: plain 46.3 · code-mixed (Hinglish) 45.8 · late constraint 43.8 · correction 44.4;
 accuracy is 1.000 in every tag. Full output: [`outputs/dev_score.txt`](outputs/dev_score.txt),
 per-request log: [`outputs/dev_results.jsonl`](outputs/dev_results.jsonl),
 ablations: [`outputs/ablation.md`](outputs/ablation.md).
@@ -84,9 +84,9 @@ only through counted searches.
 | **Learned commit model** (`pulse/guard_model.py`) | Gradient-boosted trees on 19 prefix features (words since a correction cue, pause, stability, …) with isotonic calibration, trained on synthetic data and exported to JSON, so inference is pure Python. | `python training/train_guard.py training/data/synth_tpl.jsonl` |
 
 Generalisation check (wording not from dev): **924 Gemini-written requests**, with labels verified
-by an independent LLM read-back, give accuracy **1.000**, 3 wrong commits and a score of 43.1;
-**3,000 template requests** give accuracy **1.000** and a score of 45.2. The learned commit model, never trained on dev, reaches 44.0 with
-2 wrong commits on dev. That is level with the hand-written rule guard (44.5 / 2), which stays
+by an independent LLM read-back, give accuracy **1.000**, **0** wrong commits and a score of 43.6;
+**3,000 template requests** give accuracy **1.000** and a score of 45.1. The learned commit model, never trained on dev, reaches 43.7 with
+1 wrong commit on dev. The hand-written rule guard (45.5 / 0 wrong) stays
 the default. Both are in [`outputs/ablation.md`](outputs/ablation.md).
 
 ## Repository

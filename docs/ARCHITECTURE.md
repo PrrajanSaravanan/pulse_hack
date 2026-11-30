@@ -55,26 +55,26 @@ earliness gain (≤ +0.6)**. PULSE is built around that asymmetry.
 
 | configuration | score | wrong commits | earliness |
 |---|---|---|---|
-| PULSE (safe, default) | 44.5 | 2 | 8.6% |
-| without correction-cue window | 38.0 | 21 | 8.3% |
-| without pause wait | 43.8 | 4 | 8.6% |
+| PULSE (safe, default) | 45.5 | 0 | 9.1% |
+| without correction-cue window | 38.6 | 20 | 8.8% |
+| without pause wait | 44.2 | 4 | 9.2% |
 | unique match only (no soft guards) | 42.5 | 21 | 15.9% |
-| aggressive preset | 46.1 | 8 | 14.6% |
+| aggressive preset | 46.4 | 7 | 14.5% |
 | never commit early | 40.0 | 0 | 0% |
 
-The aggressive preset scores 1.6 more on dev but makes 4× the wrong commits. The hidden set has
+The aggressive preset scores 0.9 more on dev but makes 7 wrong commits. The hidden set has
 unseen wording, so the default is the safe preset (`pulse/config.py`).
 
 ## Robustness
 
 Accuracy is 1.000 on every dev tag: corrections (55), late constraints (50) and Hinglish (25).
-`eval/stress.py` checks 15 hand-written cases with wording **not** in dev: Devanagari,
+`eval/stress.py` checks 29 hand-written filter cases and 4 agent cases with wording **not** in dev: Devanagari,
 "do hazaar tak", "dedh hazaar ke andar", "twenty-five hundred", "rs1500", "1,500/-",
-"not Pacevo", "scratch that", "flip flops", "at most". 15/15 pass.
+"not Pacevo", "scratch that", "flip flops", "at most", double corrections, and impossible queries. All 33 pass.
 
 ## Cost and scale
 
-No LLM or model calls at run time. The extractor is pure Python at 0.07 ms per word, so
+No LLM or model calls at run time. The extractor is pure Python at 0.05 ms per word, so
 1,000 requests cost a fraction of a CPU-second and **one search each**. The per-request state is
 a few dicts, so the agent scales horizontally. A bigger catalogue changes only the lexicon build
 and the anchor search.
@@ -91,14 +91,13 @@ and the anchor search.
   The LLM-written version is verified by an independent LLM read-back; the template version
   needs no LLM.
 - **Learned commit model**: a GBM on 19 prefix features with isotonic calibration, exported to JSON
-  for pure-Python inference. Never trained on dev, it scores 44.0 with 2 wrong commits on dev,
-  level with the hand-tuned rules. The top features are words since a correction cue, risky last
+  for pure-Python inference. Never trained on dev, it scores 43.7 with 1 wrong commit on dev,
+  close to the hand-tuned rules (45.5 / 0 wrong). The top features are words since a correction cue, risky last
   word, and position.
-- **Web demo**: FastAPI and WebSocket with a live reasoning trace. Voice uses Chrome speech
+- **Web demo**: FastAPI and WebSocket with a live reasoning trace and background-threaded LLM escalation (`async_llm`). Voice uses Chrome speech
   recognition, and recogniser revisions trigger a rewind and re-read.
 
 ## Roadmap
 
 1. Calibrate the learned model on more LLM-written data, and add a counterfactual future simulator as a feature.
-2. Run the LLM in parallel with the rule path (asynchronously), so escalation adds no per-word latency.
-3. Compare streaming speech-to-text providers on Hinglish.
+2. Compare streaming speech-to-text providers on Hinglish.
