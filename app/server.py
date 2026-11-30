@@ -6,6 +6,7 @@ server runs the same PulseAgent used by evaluate.py and streams back its reasoni
 """
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,7 +41,8 @@ class Session:
 
     def reset(self):
         self.tools = Tools()
-        self.agent = PulseAgent(self.tools, PRESETS.get(self.preset, PRESETS["safe"]))
+        cfg = replace(PRESETS.get(self.preset, PRESETS["safe"]), async_llm=True)
+        self.agent = PulseAgent(self.tools, cfg)
         self.agent.start("live")
         self.commit_at = None
 

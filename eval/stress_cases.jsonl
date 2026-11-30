@@ -16,3 +16,14 @@
 {"text": "show me pacevo navy blue tshirt extra extra large under one thousand rupees", "filters": {"category": "t-shirts", "colour": "navy", "size": "XXL", "brand": "Pacevo", "max_price": 1000}}
 {"text": "i want an olive jacket in size double ex large", "filters": {"category": "jackets", "colour": "olive", "size": "XXL"}}
 {"text": "ek aath number Kudova casual shoes black", "filters": {"category": "sneakers", "colour": "black", "size": "8", "brand": "Kudova"}}
+{"text": "black running shoes size 8, no wait size 9, actually size 10", "filters": {"category": "running shoes", "colour": "black", "size": "10"}}
+{"text": "Pacevo hoodie, nahi Loomsy, sorry Strydo hoodie in red M", "filters": {"category": "hoodies", "brand": "Strydo", "colour": "red", "size": "M"}}
+{"text": "budget 1000, wait make it 2000, actually 2.5k white cap", "filters": {"category": "caps", "colour": "white", "max_price": 2500}}
+{"text": "red jacket, not red, blue XL by Urbanyx", "filters": {"category": "jackets", "colour": "blue", "size": "XL", "brand": "Urbanyx"}}
+{"text": "not Strydo, give me black sneakers size 9 under 3000", "filters": {"category": "sneakers", "colour": "black", "size": "9", "brand": null, "max_price": 3000}}
+{"text": "मुझे नीला jacket साइज L साढ़े तीन हज़ार तक चाहिए", "filters": {"category": "jackets", "colour": "blue", "size": "L", "max_price": 3500}}
+{"text": "सफेद sneakers नहीं लाल sneakers साइज नौ", "filters": {"category": "sneakers", "colour": "red", "size": "9"}}
+{"text": "brown chappal UK 8 under 800", "filters": {"category": "sandals", "colour": "brown", "size": "8", "max_price": 800}}
+{"text": "navy windcheater L below 3k", "filters": {"category": "jackets", "colour": "navy", "size": "L", "max_price": 3000}}
+{"text": "black ghadi by Wavlo budget 2k", "filters": {"category": "watches", "colour": "black", "brand": "Wavlo", "max_price": 2000}}
+{"text": "white kicks size 9 under 2.5k", "filters": {"category": "sneakers", "colour": "white", "size": "9", "max_price": 2500}}
