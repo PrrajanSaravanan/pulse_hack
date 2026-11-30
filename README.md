@@ -23,7 +23,8 @@ ablations: [`outputs/ablation.md`](outputs/ablation.md).
 
 ## Run it
 
-Python 3.9+, standard library only. Nothing to install.
+Python 3.9+. The agent and the scoring run on the standard library only; `requirements.txt`
+is for training and the web demo.
 
 ```bash
 # score PULSE on dev.jsonl (and the baseline for comparison)
@@ -71,10 +72,26 @@ word ──► normalise ──► extract filters ──► search scheduler �
 The catalogue is read only to build vocabularies (`pulse/lexicon.py`). Products are looked up
 only through counted searches.
 
+## Beyond the benchmark
+
+| Component | What it does | Run |
+|---|---|---|
+| **Web demo + voice** | Live word stream, stated filters with correction history, products still matching, commit card, reasoning trace. 🎙 uses Chrome's built-in speech recognition (en-IN / hi-IN); a word the recogniser revises is treated as a correction (rewind and re-read). | `pip install fastapi uvicorn` then `python app/server.py` → http://127.0.0.1:8000 |
+| **LLM escalation** (`pulse/reasoner.py`) | Gemini is called only for a word the rules don't know (e.g. "crimson", "beanie") or when the full request fits no product. Structured JSON output, validated against catalogue values. LLM-derived filters **block early commits**, and any failure (no key, timeout, bad JSON) falls back to the rules, so it can make PULSE later but never wrong. | put `GEMINI_API_KEY=...` in `.env`; `PULSE_LLM=off` disables |
+| **Synthetic data** (`training/`) | Catalogue-grounded requests: a real target product, filters chosen to pin it down uniquely, styles (plain, correction, late constraint, Hinglish, speech). `synth_gen.py` has an LLM phrase them and a second LLM pass verifies labels; `synth_templates.py` needs no LLM. | `python training/synth_templates.py --n 3000` |
+| **Learned commit model** (`pulse/guard_model.py`) | Gradient-boosted trees on 19 prefix features (words since a correction cue, pause, stability, …) with isotonic calibration, trained on synthetic data and exported to JSON, so inference is pure Python. | `python training/train_guard.py training/data/synth_tpl.jsonl` |
+
+Generalisation check: on 3,000 template requests with phrasing not taken from dev, accuracy is
+**1.000** and the score is 45.2. The learned commit model, never trained on dev, reaches 44.0 with
+2 wrong commits on dev. That is level with the hand-written rule guard (44.5 / 2), which stays
+the default. Both are in [`outputs/ablation.md`](outputs/ablation.md).
+
 ## Repository
 
 ```
-pulse/              the agent: lexicon, extractor, agent loop + guard, config
+pulse/              the agent: lexicon, extractor, agent loop + guard, config, LLM reasoner, learned guard
+app/                FastAPI + WebSocket web demo with voice
+training/           synthetic data generators, commit-model training, data
 pulse_agent.py      entry point for evaluate.py
 demo.py             live word-by-word reasoning trace
 eval/               tune.py, ablate.py, stress.py, stress_cases.jsonl

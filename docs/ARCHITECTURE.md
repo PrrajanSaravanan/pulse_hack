@@ -79,9 +79,26 @@ No LLM or model calls at run time. The extractor is pure Python at 0.07 ms per w
 a few dicts, so the agent scales horizontally. A bigger catalogue changes only the lexicon build
 and the anchor search.
 
-## Roadmap (Round 2)
+## Track B components (built)
 
-1. LLM escalation only on unknown words or competing readings, with a timeout that falls back to wait.
-2. A learned, calibrated commit model (XGBoost + isotonic) trained on catalogue-grounded synthetic requests.
-3. A counterfactual future simulator as a guard feature.
-4. Streaming speech-to-text demo (Hinglish), with STT word revisions treated as corrections.
+- **LLM escalation**: Gemini is called only for words outside the lexicon and filler list, or when
+  the full request fits no product (at most 2 calls per request). The output is JSON validated
+  against catalogue values. Filters from the LLM block early commits. A timeout or error keeps
+  the rule state, so it can make PULSE later, never wrong. On dev it is called 0 times, because
+  every dev word is covered by the rules.
+- **Synthetic data**: requests generated from real catalogue products, with filters chosen to pin
+  the target down uniquely and styles mixed (corrections, late constraints, Hinglish, speech).
+  The LLM-written version is verified by an independent LLM read-back; the template version
+  needs no LLM.
+- **Learned commit model**: a GBM on 19 prefix features with isotonic calibration, exported to JSON
+  for pure-Python inference. Never trained on dev, it scores 44.0 with 2 wrong commits on dev,
+  level with the hand-tuned rules. The top features are words since a correction cue, risky last
+  word, and position.
+- **Web demo**: FastAPI and WebSocket with a live reasoning trace. Voice uses Chrome speech
+  recognition, and recogniser revisions trigger a rewind and re-read.
+
+## Roadmap
+
+1. Calibrate the learned model on more LLM-written data, and add a counterfactual future simulator as a feature.
+2. Run the LLM in parallel with the rule path (asynchronously), so escalation adds no per-word latency.
+3. Compare streaming speech-to-text providers on Hinglish.
