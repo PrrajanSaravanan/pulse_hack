@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 .env
+.llm_cache/
+training/data/*results*.jsonl
+training/data/synth_smoke.jsonl

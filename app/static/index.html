@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PULSE — anticipatory shopping agent</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a; --text: #e8eaf0; --muted: #8b93a7;
+    --accent: #6ea8fe; --ok: #3ecf8e; --warn: #f5b84a; --bad: #ff6b6b; --chip: #252a35;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+  .logo { font-weight: 800; letter-spacing: .08em; font-size: 20px; }
+  .logo span { color: var(--accent); }
+  .tag { color: var(--muted); font-size: 13px; }
+  header .spacer { flex: 1; }
+  select, input, button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); color: #0b1020; border-color: var(--accent); font-weight: 600; }
+  button.mic.on { background: var(--bad); border-color: var(--bad); color: #fff; }
+  main { padding: 18px 24px 40px; display: grid; gap: 16px; grid-template-columns: 1.35fr 1fr; max-width: 1400px; margin: 0 auto; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .full { grid-column: 1 / -1; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #text { flex: 1; min-width: 280px; }
+  .examples { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .ex { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line); cursor: pointer; color: var(--muted); }
+  .ex b { color: var(--text); font-weight: 600; }
+  .stream { display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; }
+  .w { padding: 5px 9px; border-radius: 7px; background: var(--chip); border: 1px solid var(--line); }
+  .w.open { border-color: var(--warn); }
+  .w.cue { background: #3a2430; border-color: var(--bad); }
+  .w.commit { background: var(--ok); color: #06210f; font-weight: 700; border-color: var(--ok); }
+  .w.after { opacity: .55; }
+  .why { margin-top: 12px; color: var(--muted); min-height: 20px; }
+  .why b { color: var(--text); }
+  .slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .slot { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 74px; }
+  .slot .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .slot .v { font-size: 16px; font-weight: 650; margin-top: 4px; }
+  .slot .v.none { color: #4b5263; font-weight: 400; }
+  .slot .old { font-size: 12px; color: var(--bad); text-decoration: line-through; }
+  .slot.flash { border-color: var(--accent); }
+  .count { display: flex; align-items: baseline; gap: 10px; }
+  .count .n { font-size: 40px; font-weight: 800; }
+  .bar { height: 6px; background: var(--panel2); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
+  .bar i { display: block; height: 100%; background: var(--accent); transition: width .25s; }
+  .cards { display: grid; gap: 6px; }
+  .card { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+  .card .t { font-weight: 600; }
+  .card .m { color: var(--muted); font-size: 12px; }
+  .card .p { font-weight: 700; white-space: nowrap; }
+  .commit-box { border: 1px dashed var(--line); border-radius: 12px; padding: 16px; min-height: 120px; }
+  .commit-box.live { border: 1px solid var(--ok); background: rgba(62, 207, 142, .07); }
+  .commit-box .big { font-size: 18px; font-weight: 700; margin: 6px 0; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.ok { background: var(--ok); color: #06210f; }
+  .pill.warn { background: var(--warn); color: #2a1a00; }
+  .pill.bad { background: var(--bad); color: #fff; }
+  .stats { display: flex; gap: 18px; color: var(--muted); font-size: 13px; }
+  .stats b { color: var(--text); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.d-commit { color: var(--ok); font-weight: 700; }
+  td.d-wait { color: var(--warn); }
+  td.d-hold { color: var(--muted); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .slots { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">PUL<span>SE</span></div>
+  <div class="tag">finds the right product before you finish asking, and knows when it is safe to commit</div>
+  <div class="spacer"></div>
+  <label class="tag">guard
+    <select id="preset"><option value="safe">safe</option><option value="aggressive">aggressive</option><option value="off">never commit early</option></select>
+  </label>
+</header>
+
+<main>
+  <section class="panel full">
+    <div class="row">
+      <input id="text" placeholder="Type a request, e.g. black Pacevo running shoes size nine, no wait, size ten, under four thousand">
+      <label class="tag">speed <input id="speed" type="range" min="80" max="900" value="380" style="width:110px;padding:0"></label>
+      <button class="primary" id="go">Stream words</button>
+      <button class="mic" id="mic" title="Speak (Chrome speech recognition)">🎙 Speak</button>
+      <select id="lang"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi / Hinglish</option></select>
+    </div>
+    <div class="examples" id="examples"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Words so far</h2>
+    <div class="stream" id="stream"></div>
+    <div class="why" id="why">Waiting for the first word.</div>
+  </section>
+
+  <section class="panel">
+    <h2>Decision</h2>
+    <div class="commit-box" id="commit"><div class="tag">No product shown yet. PULSE commits only when what has been said pins down one product and no correction is likely.</div></div>
+    <div class="stats" style="margin-top:12px">
+      <span>words <b id="s-words">0</b></span>
+      <span>searches <b id="s-search">0</b></span>
+      <span>latency <b id="s-lat">-</b></span>
+      <span id="s-hi"></span>
+    </div>
+  </section>
+
+  <section class="panel full">
+    <h2>Stated filters <span style="text-transform:none;letter-spacing:0">(last mention wins: corrections rewind)</span></h2>
+    <div class="slots" id="slots"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Products still matching</h2>
+    <div class="count"><div class="n" id="n">–</div><div class="tag" id="ntext">no search yet: waiting for a category</div></div>
+    <div class="bar"><i id="barfill" style="width:0"></i></div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Reasoning trace</h2>
+    <div style="max-height:360px;overflow:auto">
+      <table><thead><tr><th>#</th><th>word</th><th>left</th><th>decision</th></tr></thead><tbody id="trace"></tbody></table>
+    </div>
+  </section>
+</main>
+
+<script>
+const SLOTS = ["category", "colour", "size", "brand", "max_price"];
+const CUES = new Set(["no","nahi","sorry","wait","actually","oops","matlab","instead","rather","mean","meant","change","make","scratch"]);
+let ws, queue = [], playing = false, words = [], commitAt = null, firstN = null, lastHist = 0;
+
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onmessage = (e) => render(JSON.parse(e.data));
+  return new Promise((res) => ws.onopen = res);
+}
+const $ = (id) => document.getElementById(id);
+const send = (m) => ws.send(JSON.stringify(m));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+
+function resetUI() {
+  words = []; commitAt = null; firstN = null; lastHist = 0;
+  $("stream").innerHTML = ""; $("trace").innerHTML = ""; $("cards").innerHTML = "";
+  $("why").textContent = "Listening…"; $("n").textContent = "–"; $("barfill").style.width = "0";
+  $("ntext").textContent = "no search yet: waiting for a category";
+  $("commit").className = "commit-box";
+  $("commit").innerHTML = '<div class="tag">No product shown yet.</div>';
+  renderSlots({}, {}, []);
+}
+
+function renderSlots(f, ex, hist) {
+  const lastOld = {};
+  hist.forEach((h) => { if (h.old !== null && h.old !== undefined) lastOld[h.slot] = h.old; });
+  $("slots").innerHTML = SLOTS.map((k) => {
+    const v = f[k];
+    const shown = v === null || v === undefined ? '<div class="v none">not said</div>'
+      : `<div class="v">${k === "max_price" ? "under ₹" + v : esc(v)}</div>`;
+    const old = lastOld[k] !== undefined && v !== null ? `<div class="old">${k === "max_price" ? "₹" + lastOld[k] : esc(lastOld[k])}</div>` : "";
+    const exc = ex[k] ? `<div class="old" style="text-decoration:none">not ${ex[k].map(esc).join(", ")}</div>` : "";
+    return `<div class="slot" id="slot-${k}"><div class="k">${k.replace("max_price", "budget")}</div>${shown}${old}${exc}</div>`;
+  }).join("");
+}
+
+function card(p) {
+  return `<div class="card"><div><div class="t">${esc(p.title)}</div><div class="m">${esc(p.id)} · size ${esc(p.size || "–")}</div></div><div class="p">₹${p.price}</div></div>`;
+}
+
+function render(m) {
+  if (m.type === "reset") { renderSlots(m.filters, m.excluded, m.history); return; }
+  if (m.replayed) {   // speech recogniser revised earlier words
+    $("why").innerHTML = "<b>Speech-to-text revised a word</b>: rewinding and re-reading the request.";
+  }
+  $("s-words").textContent = m.i; $("s-search").textContent = m.searches;
+  if (m.latency_ms !== undefined) $("s-lat").textContent = m.latency_ms.toFixed(2) + " ms/word";
+  $("s-hi").innerHTML = m.hinglish ? '<span class="pill warn">Hinglish detected</span>' : "";
+  renderSlots(m.filters, m.excluded, m.history);
+  if (m.history.length > lastHist) {
+    m.history.slice(lastHist).forEach((h) => { const el = $("slot-" + h.slot); if (el) el.classList.add("flash"); });
+    lastHist = m.history.length;
+  }
+
+  if (m.n_candidates !== null) {
+    if (firstN === null) firstN = Math.max(m.n_candidates, 1);
+    $("n").textContent = m.n_candidates;
+    $("ntext").textContent = m.n_candidates === 1 ? "exactly one product fits what was said" : "products fit what was said";
+    $("barfill").style.width = (100 * m.n_candidates / firstN) + "%";
+    $("cards").innerHTML = m.candidates.map(card).join("") + (m.n_candidates > m.candidates.length ? `<div class="hint">+ ${m.n_candidates - m.candidates.length} more</div>` : "");
+  }
+
+  if (m.type === "final") {
+    const total = words.length;
+    const ok = m.committed && m.final && m.committed.id === m.final.id;
+    const early = commitAt ? total - commitAt : 0;
+    $("commit").className = "commit-box live";
+    $("commit").innerHTML = m.final ? `
+      <div>${m.committed ? (ok ? '<span class="pill ok">early commit verified</span>' : '<span class="pill bad">early commit replaced</span>') : '<span class="pill warn">answered at the end</span>'}</div>
+      <div class="big">${esc(m.final.title)}</div>
+      <div class="tag">${esc(m.final.id)} · size ${esc(m.final.size || "–")} · ₹${m.final.price}</div>
+      <div style="margin-top:8px">${m.committed ? `Shown at word <b>${commitAt}</b> of ${total}: <b>${early} word${early === 1 ? "" : "s"} early</b>` : "No early commit: the guard never judged it safe."} · ${m.searches} search${m.searches === 1 ? "" : "es"}</div>`
+      : '<span class="pill bad">no product fits</span>';
+    $("why").innerHTML = "<b>Request complete.</b> Final answer verified against the full request.";
+    return;
+  }
+
+  // word chip
+  const tok = (m.word || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const chip = document.createElement("span");
+  chip.className = "w" + (m.decision === "commit" ? " commit" : m.decision === "hold" ? " after" : "") +
+    (CUES.has(tok) ? " cue" : "") + (m.open && m.open.length ? " open" : "");
+  chip.textContent = m.word;
+  if (!m.replayed) $("stream").appendChild(chip);
+  if (m.decision === "commit") {
+    commitAt = m.i;
+    $("commit").className = "commit-box live";
+    $("commit").innerHTML = `<span class="pill ok">COMMITTED at word ${m.i}</span><div class="big">${esc(m.committed.title)}</div>
+      <div class="tag">${esc(m.committed.id)} · size ${esc(m.committed.size || "–")} · ₹${m.committed.price}</div>
+      <div class="hint">Shown to the shopper now; the full request will still be checked when it ends.</div>`;
+  }
+  if (!m.replayed) {
+    const why = m.decision === "commit" ? "<b>Commit</b>: one product left, nothing open, no correction likely."
+      : m.decision === "hold" ? "Committed; still listening so the final answer can be verified."
+      : `<b>Wait</b>: ${esc(m.why || "")}`;
+    $("why").innerHTML = why;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${m.i}</td><td>${esc(m.word)}</td><td>${m.n_candidates ?? "–"}</td><td class="d-${m.decision}">${m.decision === "commit" ? "COMMIT " + esc(m.committed.id) : esc(m.decision + (m.why ? ": " + m.why : ""))}</td>`;
+    $("trace").appendChild(tr);
+    tr.scrollIntoView({block: "nearest"});
+  }
+}
+
+async function streamText(text) {
+  if (!ws || ws.readyState !== 1) await connect();
+  resetUI();
+  send({type: "start", preset: $("preset").value});
+  words = text.trim().split(/\s+/).filter(Boolean);
+  for (const w of words) {
+    send({type: "word", word: w});
+    await new Promise((r) => setTimeout(r, +$("speed").value));
+  }
+  send({type: "finish"});
+}
+
+$("go").onclick = () => $("text").value.trim() && streamText($("text").value);
+$("text").addEventListener("keydown", (e) => { if (e.key === "Enter") $("go").click(); });
+
+fetch("/examples").then((r) => r.json()).then((xs) => {
+  const label = {plain: "plain", correction: "correction", late_constraint: "late", code_mixed: "Hinglish"};
+  $("examples").innerHTML = xs.map((x, i) => `<span class="ex" data-i="${i}"><b>${label[x.tag]}</b> ${esc(x.text.slice(0, 48))}…</span>`).join("");
+  document.querySelectorAll(".ex").forEach((el) => el.onclick = () => { $("text").value = xs[+el.dataset.i].text; streamText($("text").value); });
+});
+
+// ---------------------------------------------------------------- voice (Chrome speech recognition)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, sent = [], finals = "";
+$("mic").onclick = async () => {
+  if (!SR) { alert("Speech recognition needs Chrome or Edge."); return; }
+  if (rec) { rec.stop(); return; }
+  if (!ws || ws.readyState !== 1) await connect();
+  resetUI(); sent = []; finals = ""; words = [];
+  send({type: "start", preset: $("preset").value});
+  rec = new SR(); rec.lang = $("lang").value; rec.interimResults = true; rec.continuous = true;
+  $("mic").classList.add("on"); $("mic").textContent = "■ Stop";
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finals += e.results[i][0].transcript + " ";
+      else interim += e.results[i][0].transcript;
+    }
+    const all = (finals + interim).trim().split(/\s+/).filter(Boolean);
+    const stable = interim ? all.slice(0, -1) : all;      // the last interim word is still changing
+    let k = 0; while (k < sent.length && k < stable.length && sent[k] === stable[k]) k++;
+    if (k < sent.length) {                                  // recogniser revised a word it already sent
+      sent = stable.slice(); words = sent.slice();
+      $("stream").innerHTML = sent.map((w) => `<span class="w">${esc(w)}</span>`).join("");
+      send({type: "replay", words: sent});
+    } else {
+      for (const w of stable.slice(sent.length)) { sent.push(w); words.push(w); send({type: "word", word: w}); }
+    }
+    $("text").value = all.join(" ");
+  };
+  rec.onend = () => {
+    const all = finals.trim().split(/\s+/).filter(Boolean);
+    for (const w of all.slice(sent.length)) { sent.push(w); words.push(w); send({type: "word", word: w}); }
+    send({type: "finish"});
+    rec = null; $("mic").classList.remove("on"); $("mic").textContent = "🎙 Speak";
+  };
+  rec.start();
+};
+
+connect(); resetUI();
+</script>
+</body>
+</html>

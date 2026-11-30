@@ -1,0 +1,6 @@
+# The agent and evaluate.py need only the Python standard library.
+# These are for training the commit model and running the web demo.
+numpy
+scikit-learn
+fastapi
+uvicorn

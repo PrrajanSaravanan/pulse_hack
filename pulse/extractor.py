@@ -141,6 +141,13 @@ class Extractor:
         if self._is_number_item(tok, num):
             if num is not None and self.num_buf and self.num_buf[-1][0] == "num" and num >= 100:
                 self._flush_number(tok)
+            unit = L.EN_UNITS.get(tok, L.HI_UNITS.get(tok))
+            if unit is not None and self.num_buf:
+                kind, last, _ = self.num_buf[-1]
+                hindi_after_english = tok in L.HI_UNITS and tok not in L.EN_UNITS and                     any(x[0] == "mult" for x in self.num_buf) and self.num_buf[-1][0] == "mult"
+                tens_unit = kind == "num" and last >= 20 and last % 10 == 0 and unit < 10
+                if hindi_after_english or (kind == "num" and not tens_unit):
+                    self._flush_number(tok)      # "ek aath" is 8, not 9; "...two hundred nau number" is size 9
             self._push_number(tok, num)
             self.tokens.append(tok)
             last_val = self._parse(self.num_buf)

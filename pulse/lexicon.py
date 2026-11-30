@@ -157,3 +157,32 @@ DEVANAGARI = {
     "छह": "chhah", "सात": "saat", "आठ": "aath", "नौ": "nau", "दस": "das", "साइज": "size",
     "साइज़": "size", "मुझे": "mujhe", "चाहिए": "chahiye", "जूते": "shoes", "का": "ka", "में": "mein",
 }
+
+# ---------------------------------------------------------------- fillers
+# Words that carry no filter. Anything outside the lexicon AND outside this list is "unknown"
+# and may be escalated to the LLM reasoner (pulse/reasoner.py).
+FILLERS = set("""
+a an the any as at be can could do does did find get give got have has had hey hi hello if is are was it its it's
+like looking look me my mine need needs please pls show shows thank thanks that this these those to too u you your
+want wants wanted would i i'd i'm i'll im id we our us some something for of on in with and or but so just also
+only very really nothing flashy office gift gym wedding party week today tomorrow brother sister dad mom mother
+father wife husband friend son daughter kid kids self myself um uh hmm er ah oh okay ok yes yeah haan ji na ne
+aapke aap paas bhaiya bhai didi chahiye chaahiye chahiyae dikhao dikha milega milegi hai hain kya ke ki ka ko liye
+mere meri mera mujhe mujhko se baat aur bhi wala wali wale thoda zara ek koi kuch ho sakta sakti chalega
+new good nice best cheap cheaper decent cool stylish comfortable fit buy order purchase options option one more thing
+sure make has to have be it's there here something anything color colour colored coloured shade pair piece item
+""".split())
+
+KNOWN = (set(BRANDS) | set(COLOURS) | set(CATEGORY_UNI) | {b[0] for b in CATEGORY_BI} | {"shoes", "pants", "pack", "flops", "pant"} | set(SIZE_WORDS)
+         | SIZE_KEYS | SIZE_OPENERS | set(EN_UNITS) | set(HI_UNITS) | set(MULTIPLIERS) | HALF_UP | set(HI_FRACTION)
+         | BUDGET_OPENERS | {w for b in BUDGET_BIGRAMS for w in b} | BUDGET_POSTFIX | CURRENCY | CORRECTION_CUES
+         | CONNECTORS | NEGATORS | CATEGORY_OPENERS | BRAND_TAIL | AMBIGUOUS_CATEGORY | FILLERS
+         | set(DEVANAGARI.values()) | {"tak", "kam", "andar", "sau", "number", "rupees", "rs", "inr", "uk", "waist"})
+
+
+def is_unknown(tok):
+    """A content-looking word the rules cannot place: candidate for LLM escalation."""
+    if not tok or len(tok) < 3 or any(c.isdigit() for c in tok):
+        return False
+    stem = tok[:-1] if tok.endswith("s") else tok
+    return tok not in KNOWN and stem not in KNOWN

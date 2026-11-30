@@ -18,6 +18,11 @@ class Config:
          "scratch", "hold", "hmm", "um", "uh", "on", "nope", "except", "but"}))
     block_risky_tail: bool = True
     fresh_wait_slots: frozenset = frozenset({"size"})   # a slot set on this very word may be corrected next
+    llm: bool = True              # escalate unknown words / unmatched requests (needs GEMINI_API_KEY)
+    llm_max_calls: int = 2        # per request
+    guard_model: object = None    # pulse.guard_model.GuardModel; None = rule guard
+    guard_threshold: float = 0.95
+    guard_mode: str = "hybrid"    # "hybrid": rules veto + model replaces the fixed wait; "replace": model only
     max_searches: int = None      # tunable search budget per request (None = unlimited)
 
 

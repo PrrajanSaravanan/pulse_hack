@@ -9,6 +9,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tune import Config, score  # noqa: E402
 
+import os  # noqa: E402
+os.environ.setdefault("PULSE_LLM", "off")
+from pulse.guard_model import GuardModel  # noqa: E402
+
+GM = GuardModel()
 base = Config()
 rows = [
     ("PULSE (safe preset, default)", base),
@@ -18,6 +23,8 @@ rows = [
     ("- risky-tail words", replace(base, block_risky_tail=False)),
     ("- all soft guards (unique match only)", replace(base, min_stable=0, cue_window=-1, boundary_wait=0,
                                                        block_risky_tail=False, fresh_wait_slots=frozenset())),
+    ("learned guard only (GBM, threshold 0.99)", replace(base, guard_model=GM, guard_mode="replace", guard_threshold=0.99)),
+    ("learned guard + rule vetoes (0.99)", replace(base, guard_model=GM, guard_mode="hybrid", guard_threshold=0.99)),
     ("aggressive preset", replace(base, min_stable=0, fresh_wait_slots=frozenset())),
     ("no early commit", replace(base, commit_enabled=False)),
 ]
