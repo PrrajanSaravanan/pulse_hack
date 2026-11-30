@@ -42,10 +42,10 @@ Repo: https://github.com/PrrajanSaravanan/pulse_hack. The `main` branch is the s
 
 | | PULSE (default) | Baseline |
 |---|---|---|
-| Score | **44.5** | 20.0 |
+| Score | **45.5** | 20.0 |
 | Accuracy | **1.000** | 0.527 |
-| Wrong commits | 2 (both in `correction` requests) | 0 |
-| Earliness | 8.6% of request (best possible 16.3%) | 0 |
+| Wrong commits | **0** | 0 |
+| Earliness | 9.1% of request (best possible 16.3%) | 0 |
 | Searches / request | 1.00 | 1.53 |
 | Latency | ~0.08 ms/word | — |
 
@@ -53,9 +53,14 @@ Generalisation (wording not from dev):
 
 | Set | Requests | Accuracy | Wrong commits | Score |
 |---|---|---|---|---|
-| `training/data/synth.jsonl` (Gemini-written, LLM-verified labels) | 924 | **1.000** | 3 | 43.1 |
-| `training/data/synth_tpl.jsonl` (templates) | 3,000 | **1.000** | 23 | 45.2 |
-| `eval/stress.py` (hand-written hard cases) | 18 | 18/18 pass | — | — |
+| `training/data/synth.jsonl` (Gemini-written, LLM-verified labels) | 924 | **1.000** | **0** | 43.6 |
+| `training/data/synth_tpl.jsonl` (templates) | 3,000 | **1.000** | 18 | 45.1 |
+| `eval/stress.py` (hand-written hard cases) | 29 + 4 agent cases | all pass | — | — |
+
+History: v1 (rules) scored 44.5 with 2 wrong commits on dev. `pulse-v2` (teammate, merged 30 Nov) made
+the stability wait conditional (wait one word after any slot is set), added budget-opener and
+size-confirmer blocks, fixed the word index of numbers, and added async LLM for the demo.
+The result is 0 wrong commits on dev and on the 924 Gemini-written requests.
 - The full ablation table is in `outputs/ablation.md`.
 
 **Reproduce:** `python ps1-anticipatory-commerce/evaluate.py --agent pulse_agent.py`.
@@ -106,7 +111,8 @@ docs/                     ABSTRACT.md, ARCHITECTURE.md (1-page note), IMPLEMENTA
    - exactly 1 candidate;
    - no open phrase;
    - no correction cue in the last 3 words;
-   - the unique match has held for 1 extra word;
+   - no slot was set on this very word (`fresh_wait_slots`);
+   - the last word does not open a budget phrase ("up", "less") and is not a "size"/"UK" confirmer;
    - no pause (`,` `.`) right after uniqueness;
    - the last word is not a likely correction opener ("I", "make", "or", "um"…);
    - no filter came from the LLM.
@@ -122,8 +128,8 @@ candidate left given the stated facts" equals the target unless the shopper late
 
 ## 6. Decisions already made (don't relitigate without data)
 
-- **Safe preset is the default.** The aggressive preset scores 46.1 on dev but makes 8 wrong
-  commits; safe gives 44.5 with 2. The brief says "never commit to the wrong one", and the hidden
+- **Safe preset is the default.** It now gives 45.5 with 0 wrong commits on dev; the aggressive
+  preset makes more wrong commits. The brief says "never commit to the wrong one", and the hidden
   wording differs. You can switch in `pulse/config.py` (`PRESETS`).
 - **The rule guard is the default; the learned GBM guard is optional.** The GBM was trained on
   synthetic data only; on dev it gets 44.0 with 2 wrong, level but not better. To enable it:
@@ -160,8 +166,8 @@ candidate left given the stated facts" equals the target unless the shopper late
    - learn per-slot correction risk.
 
    Always measure wrong commits on dev **and** the synthetic sets.
-3. **LLM latency.** `interpret_word` is synchronous (timeout 6 s). For the live demo, run it in a
-   background thread so the rule path never waits.
+3. **LLM latency.** Done in `pulse-v2`: `Config(async_llm=True)` runs `interpret_word` in a thread,
+   and the web demo uses it. Scoring keeps it synchronous and off by default.
 4. **Live jury tests.** Expect adversarial inputs: double corrections, "not X", unknown slang,
    Devanagari, no matching product, a budget below every product. Add each to
    `eval/stress_cases.jsonl` and keep 100% passing.
