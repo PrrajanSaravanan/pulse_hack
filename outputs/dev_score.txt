@@ -1,0 +1,19 @@
+agent               pulse_agent.py
+requests            300   (dev.jsonl)
+accuracy            1.000   (baseline 0.527)
+wrong commits       2 in 2 requests
+earliness           1.17 words before the end (8.6% of the request, best possible 16.3%)
+searches/request    1.00   (wasted 0.00)
+latency             0.07 ms/word, p95 0.55 ms
+SCORE               44.5   (baseline 20.0)
+
+by tag              n    accuracy  wrong  earliness  score
+  code_mixed          25    1.000      0      9.2%    45.5
+  correction          55    1.000      2      6.3%    40.1
+  late_constraint     50    1.000      0      6.0%    43.6
+  plain              177    1.000      0     10.0%    46.0
+
+filters you reported at the last word, vs the gold ones (300 requests):
+  category 1.00  colour 1.00  size 0.99  brand 1.00  max_price 0.96
+
+per-request results: outputs/dev_results.jsonl

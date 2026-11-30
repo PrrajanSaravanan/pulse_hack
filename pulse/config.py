@@ -1,0 +1,31 @@
+"""Tunable knobs. Defaults are the values chosen on dev.jsonl (see eval/tune.py)."""
+from dataclasses import dataclass, field
+
+from . import lexicon as L
+
+
+@dataclass
+class Config:
+    commit_enabled: bool = True
+    min_stable: int = 1           # words the unique match must survive before commit
+    cue_window: int = 3           # no commit within this many words after a correction cue
+    min_filters: int = 0
+    block_connectors: bool = False
+    connectors: frozenset = field(default_factory=lambda: frozenset(L.CONNECTORS))
+    boundary_wait: int = 1        # after a pause (, or .) wait this many more words: corrections follow pauses
+    risky_tail: frozenset = field(default_factory=lambda: frozenset(
+        {"i", "make", "or", "change", "no", "not", "wait", "sorry", "actually", "nahi", "matlab", "oops",
+         "scratch", "hold", "hmm", "um", "uh", "on", "nope", "except", "but"}))
+    block_risky_tail: bool = True
+    fresh_wait_slots: frozenset = frozenset({"size"})   # a slot set on this very word may be corrected next
+    max_searches: int = None      # tunable search budget per request (None = unlimited)
+
+
+PRESETS = {
+    # chosen default: near-zero wrong commits on dev, robust to unseen correction wording
+    "safe": Config(),
+    # best raw dev score, but more wrong commits when shoppers self-correct late
+    "aggressive": Config(min_stable=0, fresh_wait_slots=frozenset()),
+    # baseline-like: never commit early
+    "off": Config(commit_enabled=False),
+}

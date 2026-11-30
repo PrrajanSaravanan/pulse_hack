@@ -1,0 +1,15 @@
+{"text": "black running shoes, size nine, under two thousand", "filters": {"category": "running shoes", "colour": "black", "size": "9", "max_price": 2000}}
+{"text": "kaala Strydo joote size 9 do hazaar tak", "filters": {"colour": "black", "brand": "Strydo", "size": "9", "max_price": 2000}}
+{"text": "Pacevo tee in black no wait white size M", "filters": {"category": "t-shirts", "colour": "white", "size": "M", "brand": "Pacevo"}}
+{"text": "Loomsy dress nahi nahi Mehrin dress in red XL", "filters": {"category": "dresses", "colour": "red", "size": "XL", "brand": "Mehrin"}}
+{"text": "sneakers under 2k, not Pacevo, in navy size 8", "filters": {"category": "sneakers", "colour": "navy", "size": "8", "brand": null, "max_price": 2000}}
+{"text": "jacket for under twenty-five hundred in olive extra-large", "filters": {"category": "jackets", "colour": "olive", "size": "XL", "max_price": 2500}}
+{"text": "joggers rs1500 grey XXL scratch that make it black", "filters": {"category": "track pants", "colour": "black", "size": "XXL", "max_price": 1500}}
+{"text": "flip flops UK 10 by Kudova at most 900", "filters": {"category": "sandals", "size": "10", "brand": "Kudova", "max_price": 900}}
+{"text": "mujhe ek safed kurta chahiye medium size dedh hazaar ke andar", "filters": {"category": "kurtas", "colour": "white", "size": "M", "max_price": 1500}}
+{"text": "wrist watch in golden by Wavlo budget 1,500/-", "filters": {"category": "watches", "colour": "gold", "brand": "Wavlo", "max_price": 1500}}
+{"text": "jeans waist 32 in blue, actually make it 34, below 3k", "filters": {"category": "jeans", "colour": "blue", "size": "34", "max_price": 3000}}
+{"text": "Kesar Loom kurta maroon small under 2600", "filters": {"category": "kurtas", "colour": "maroon", "size": "S", "brand": "Kesar Loom", "max_price": 2600}}
+{"text": "mujhe काला Urbanyx jacket chahiye size L", "filters": {"category": "jackets", "colour": "black", "size": "L", "brand": "Urbanyx"}}
+{"text": "do you have a navy blue backpack by Carrafel", "filters": {"category": "backpacks", "colour": "navy", "brand": "Carrafel", "size": null}}
+{"text": "headphones from Sonquil in white less than 7.5k", "filters": {"category": "headphones", "colour": "white", "brand": "Sonquil", "max_price": 7500}}
