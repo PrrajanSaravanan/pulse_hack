@@ -13,3 +13,6 @@
 {"text": "mujhe काला Urbanyx jacket chahiye size L", "filters": {"category": "jackets", "colour": "black", "size": "L", "brand": "Urbanyx"}}
 {"text": "do you have a navy blue backpack by Carrafel", "filters": {"category": "backpacks", "colour": "navy", "brand": "Carrafel", "size": null}}
 {"text": "headphones from Sonquil in white less than 7.5k", "filters": {"category": "headphones", "colour": "white", "brand": "Sonquil", "max_price": 7500}}
+{"text": "show me pacevo navy blue tshirt extra extra large under one thousand rupees", "filters": {"category": "t-shirts", "colour": "navy", "size": "XXL", "brand": "Pacevo", "max_price": 1000}}
+{"text": "i want an olive jacket in size double ex large", "filters": {"category": "jackets", "colour": "olive", "size": "XXL"}}
+{"text": "ek aath number Kudova casual shoes black", "filters": {"category": "sneakers", "colour": "black", "size": "8", "brand": "Kudova"}}

@@ -106,7 +106,7 @@ SIZE_WORDS = {
 }
 SIZE_PREFIXED = {("extra", "small"): "XS", ("extra", "large"): "XL", ("double", "xl"): "XXL",
                  ("extra", "extra"): None}
-SIZE_OPENERS = {"extra", "double"}
+SIZE_OPENERS = {"extra", "double", "ex", "xx"}
 SIZE_KEYS = {"size", "uk", "waist", "number"}           # "das number" = size 10 in Hinglish
 
 # ---------------------------------------------------------------- numbers

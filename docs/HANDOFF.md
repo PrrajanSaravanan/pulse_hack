@@ -49,9 +49,13 @@ Repo: https://github.com/PrrajanSaravanan/pulse_hack. The `main` branch is the s
 | Searches / request | 1.00 | 1.53 |
 | Latency | ~0.08 ms/word | — |
 
-Also:
-- 3,000 template synthetic requests: accuracy 1.000, score 45.2.
-- `eval/stress.py`: 15/15 hand-written unseen-wording cases pass.
+Generalisation (wording not from dev):
+
+| Set | Requests | Accuracy | Wrong commits | Score |
+|---|---|---|---|---|
+| `training/data/synth.jsonl` (Gemini-written, LLM-verified labels) | 924 | **1.000** | 3 | 43.1 |
+| `training/data/synth_tpl.jsonl` (templates) | 3,000 | **1.000** | 23 | 45.2 |
+| `eval/stress.py` (hand-written hard cases) | 18 | 18/18 pass | — | — |
 - The full ablation table is in `outputs/ablation.md`.
 
 **Reproduce:** `python ps1-anticipatory-commerce/evaluate.py --agent pulse_agent.py`.
@@ -142,15 +146,13 @@ candidate left given the stated facts" equals the target unless the shopper late
    leader submits on techfest.org.
 
 **Before the finals (16 Dec), for engineers or AI:**
-1. **LLM-written synthetic set.** `training/data/synth.jsonl` is currently **empty**. The run was
-   started with `python training/synth_gen.py --n 1000 --seed 11` and may have finished or failed
-   by the time you read this. The Gemini key's quota for `gemini-3.5-flash` / `gemini-2.5-flash`
-   was exhausted (HTTP 429); only `gemini-3.5-flash-lite` worked (now the default in
-   `pulse/llm.py`). Once it has rows:
-   - `python ps1-anticipatory-commerce/evaluate.py --agent pulse_agent.py --data training/data/synth.jsonl --no-baseline`.
-     This is the most honest test of unseen wording; fix every accuracy miss in `lexicon.py` / `extractor.py`.
-   - Retrain on both sources (concatenate the jsonl files) with `python training/train_guard.py <file>`.
-     Adopt the model as default only if dev improves with ≤2 wrong commits.
+1. **Retrain the learned commit model on both synthetic sources.** `training/data/synth.jsonl`
+   (924 Gemini-written rows) is done; the current `pulse/models/guard.json` was trained on templates
+   only. Concatenate both files, run `python training/train_guard.py <combined.jsonl>`, and adopt it
+   as default only if dev improves with ≤2 wrong commits. Generating more LLM data: the Gemini key's
+   quota for `gemini-3.5-flash` / `gemini-2.5-flash` is exhausted (HTTP 429); `gemini-3.5-flash-lite`
+   works and is the default in `pulse/llm.py`. Run `python training/synth_gen.py --n 1000 --seed <new>
+   --out training/data/synth2.jsonl`, which takes about 6 minutes.
 2. **Earliness headroom.** We're at 8.6% against an oracle of 16.3%. The cost is mostly the
    1-word stability wait. Ideas:
    - make the wait conditional (e.g. only when the deciding slot was size or the last word

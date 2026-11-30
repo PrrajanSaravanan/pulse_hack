@@ -179,6 +179,12 @@ class Extractor:
             val = L.SIZE_PREFIXED.get((prev, tok)) or L.SIZE_WORDS.get(tok)
             if (prev, tok) == ("double", "xl"):
                 val = "XXL"
+            prev2 = self.tokens[-2] if len(self.tokens) >= 2 else None
+            if tok == "large" and (prev2, prev) in {("extra", "extra"), ("double", "ex"), ("double", "extra"),
+                                                     ("xx", "x")} or (prev, tok) in {("xx", "large"), ("double", "large")}:
+                val = "XXL"                      # "extra extra large", "double ex large"
+            elif (prev, tok) in {("ex", "large"), ("x", "large")}:
+                val = "XL"
             if val:
                 self._set("size", val)
 

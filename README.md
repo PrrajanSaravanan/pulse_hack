@@ -83,8 +83,9 @@ only through counted searches.
 | **Synthetic data** (`training/`) | Catalogue-grounded requests: a real target product, filters chosen to pin it down uniquely, styles (plain, correction, late constraint, Hinglish, speech). `synth_gen.py` has an LLM phrase them and a second LLM pass verifies labels; `synth_templates.py` needs no LLM. | `python training/synth_templates.py --n 3000` |
 | **Learned commit model** (`pulse/guard_model.py`) | Gradient-boosted trees on 19 prefix features (words since a correction cue, pause, stability, …) with isotonic calibration, trained on synthetic data and exported to JSON, so inference is pure Python. | `python training/train_guard.py training/data/synth_tpl.jsonl` |
 
-Generalisation check: on 3,000 template requests with phrasing not taken from dev, accuracy is
-**1.000** and the score is 45.2. The learned commit model, never trained on dev, reaches 44.0 with
+Generalisation check (wording not from dev): **924 Gemini-written requests**, with labels verified
+by an independent LLM read-back, give accuracy **1.000**, 3 wrong commits and a score of 43.1;
+**3,000 template requests** give accuracy **1.000** and a score of 45.2. The learned commit model, never trained on dev, reaches 44.0 with
 2 wrong commits on dev. That is level with the hand-written rule guard (44.5 / 2), which stays
 the default. Both are in [`outputs/ablation.md`](outputs/ablation.md).
 
